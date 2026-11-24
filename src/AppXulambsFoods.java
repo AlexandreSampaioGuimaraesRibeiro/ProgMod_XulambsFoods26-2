@@ -1,10 +1,10 @@
 import java.time.LocalDate;
-import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class AppXulambsFoods {
-    private List<Pedido> listaPedidos;
-    private  List<Cliente> listaClientes;
+    private Dados<Pedido> listaPedidos;
+    private Dados<Cliente> listaClientes;
 
     void limparTela() {
         IO.print("\033[H\033[2J");
@@ -20,13 +20,16 @@ public class AppXulambsFoods {
     }
 
     void config(){
-        listaClientes = GeradorClientes.gerarClientes();
-        listaPedidos = GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(20), LocalDate.now(), listaClientes, 10);
+        List<Cliente> tempClientes = GeradorClientes.gerarClientes();
+        listaClientes = new Dados<>(tempClientes);
+        List<Pedido> tempPedidos= 
+        GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(20), LocalDate.now(), tempClientes, 10);
+        listaPedidos = new Dados<>(tempPedidos);
     }
 
     void cabecalho(){
         limparTela();
-        IO.println("XULAMBS FOODS - v0.7");
+        IO.println("XULAMBS FOODS - v0.8");
         IO.println("=====================");
         IO.println("Pizzas vendidas hoje: " +
                     Pizza.getPizzasVendidas());
@@ -41,6 +44,7 @@ public class AppXulambsFoods {
         IO.println("===========================");
         IO.println("5 - Lista clientes");
         IO.println("6 - Atualizar categorias");
+        IO.println("7 - Encerrar expediente");
         IO.println("0 - Sair");
         return lerNumero("Digite sua opção: ");
     }
@@ -48,9 +52,7 @@ public class AppXulambsFoods {
     private void listarClientes(){
         cabecalho();
         IO.println("Lista de clientes Xulambs:");
-        for (Cliente cliente : listaClientes) {
-            IO.println(cliente); 
-        }
+        IO.println(listaClientes);
     }
     private IProduto comprarSobremesa() {
         ESobremesa[] sobremesas = ESobremesa.values();
@@ -112,8 +114,7 @@ public class AppXulambsFoods {
     }
    
     void armazenarPedido(Pedido pedido){
-        if(pedido != null)
-            listaPedidos.add(pedido);
+        listaPedidos.adicionarDados(pedido);
     }
 
     PedidoEntrega criarPedidoEntrega(){
@@ -174,7 +175,8 @@ public class AppXulambsFoods {
     }
 
     void alterarPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
+        int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
         if(buscado != null){
             Pizza pizza = comprarPizza();
             buscado.adicionarItem(pizza);
@@ -183,15 +185,19 @@ public class AppXulambsFoods {
     }
 
     void relatorioPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
-        if(buscado != null){
+       int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
+         if(buscado != null){
             exibirRelatorio(buscado);
         }
     }
 
      void encerrarPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
-        Cliente cliente = (Cliente)localizar(listaClientes, "cliente");
+        int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
+        int codCli = lerNumero("Código do cliente: ");
+        
+        Cliente cliente = listaClientes.localizar(codCli);
         if(buscado != null){
             buscado.fecharPedido();
             if(cliente != null)
@@ -224,17 +230,14 @@ public class AppXulambsFoods {
         IO.println(mensagem);
     }
 
-    //  void mostrarNota(Pizza pizza){
-    //     IO.println("Pizza comprada:");
-    //     IO.println(pizza.toString());
-    //     IO.println("=====================");
-    // }
-
+   
     void atualizarClientes(){
         cabecalho();
-        for (Cliente cliente : listaClientes) {
-            cliente.atualizarCategoria();
-        }
+        Consumer<Cliente> codigo =
+                (cli) -> cli.atualizarCategoria();
+        
+        listaClientes.atualizar(codigo);
+        
         IO.println("Categorias de fidelidade atualizadas!");
     }
 
@@ -250,10 +253,18 @@ public class AppXulambsFoods {
                 case 4 -> encerrarPedido();
                 case 5 -> listarClientes();
                 case 6 -> atualizarClientes();
+                case 7 -> encerrarExpediente();
                 case 0 -> IO.println("Encerrando!");
                 default -> IO.println("Opção inválida");
             }   
             pausa(); 
         } while (opcao != 0);
+    }
+
+    private void encerrarExpediente() {
+        cabecalho();
+        IO.println("Encerrando todos os pedidos:");
+        Consumer<Pedido> acao = (ped) -> ped.fecharPedido();
+        listaPedidos.atualizar(acao);    
     }
 }
