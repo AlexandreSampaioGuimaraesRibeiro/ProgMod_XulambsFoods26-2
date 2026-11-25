@@ -23,6 +23,7 @@
 */
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedList;
 
 public abstract class Pedido {
@@ -85,8 +86,9 @@ public abstract class Pedido {
     }
 
     protected String cabecalho(){
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/uuuu");
         String estado = aberto ? "aberto" : "fechado";
-        return ( String.format("Pedido nº %d - %s (%s) com %d itens\n", idPedido, data, estado, itens.size()));
+        return ( String.format("Pedido nº %d - %s (%s) com %d itens\n", idPedido, formato.format(data), estado, itens.size()));
     }
 
     protected String detalhesPedido(){
