@@ -15,6 +15,7 @@ public class GeradorPedidos {
         ArrayList<Pedido> pedidos = new ArrayList<>((int)Math.ceil(quantidade*1.1));
         LocalDate dataPedido = dataInicio;
         for (int i = 0; i < quantidade; i++) {
+            dataPedido = dataPedido.plusDays(1);
             Pedido novo = new PedidoLocal(dataPedido);
             int produtos = sorteio.nextInt(1, 6);
             for (int j = 0; j < produtos; j++) {
@@ -22,9 +23,11 @@ public class GeradorPedidos {
                 IProduto produtoNovo = GeradorProdutos.criar(qualProduto);
                 novo.adicionarItem(produtoNovo);
             }
-            int posicao = sorteio.nextInt(clientes.size());
-            Cliente cliente = clientes.get(posicao);
-            cliente.registrarPedido(novo);
+            int posicao = sorteio.nextInt(clientes.size()+10);
+            if(posicao < clientes.size()){
+                Cliente cliente = clientes.get(posicao);
+                cliente.registrarPedido(novo);
+            }
             novo.fecharPedido();
             pedidos.add(novo);
             if(pedidos.size()%porDia == 0)

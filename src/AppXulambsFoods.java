@@ -1,10 +1,13 @@
 import java.time.LocalDate;
-import java.util.LinkedList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 public class AppXulambsFoods {
-    private List<Pedido> listaPedidos;
-    private  List<Cliente> listaClientes;
+    private Dados<Pedido> listaPedidos;
+    private Dados<Cliente> listaClientes;
 
     void limparTela() {
         IO.print("\033[H\033[2J");
@@ -20,13 +23,16 @@ public class AppXulambsFoods {
     }
 
     void config(){
-        listaClientes = GeradorClientes.gerarClientes();
-        listaPedidos = GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(20), LocalDate.now(), listaClientes, 10);
+        List<Cliente> tempClientes = GeradorClientes.gerarClientes();
+        listaClientes = new Dados<>(tempClientes);
+        List<Pedido> tempPedidos= 
+        GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(20), LocalDate.now(), tempClientes, 10);
+        listaPedidos = new Dados<>(tempPedidos);
     }
 
     void cabecalho(){
         limparTela();
-        IO.println("XULAMBS FOODS - v0.7");
+        IO.println("XULAMBS FOODS - v0.8");
         IO.println("=====================");
         IO.println("Pizzas vendidas hoje: " +
                     Pizza.getPizzasVendidas());
@@ -41,6 +47,9 @@ public class AppXulambsFoods {
         IO.println("===========================");
         IO.println("5 - Lista clientes");
         IO.println("6 - Atualizar categorias");
+        IO.println("7 - Encerrar expediente");
+        IO.println("8 - Total gasto pelos clientes");
+        IO.println("9 - Total vendido por dia");
         IO.println("0 - Sair");
         return lerNumero("Digite sua opção: ");
     }
@@ -48,9 +57,7 @@ public class AppXulambsFoods {
     private void listarClientes(){
         cabecalho();
         IO.println("Lista de clientes Xulambs:");
-        for (Cliente cliente : listaClientes) {
-            IO.println(cliente); 
-        }
+        IO.println(listaClientes);
     }
     private IProduto comprarSobremesa() {
         ESobremesa[] sobremesas = ESobremesa.values();
@@ -112,8 +119,7 @@ public class AppXulambsFoods {
     }
    
     void armazenarPedido(Pedido pedido){
-        if(pedido != null)
-            listaPedidos.add(pedido);
+        listaPedidos.adicionarDados(pedido);
     }
 
     PedidoEntrega criarPedidoEntrega(){
@@ -174,7 +180,8 @@ public class AppXulambsFoods {
     }
 
     void alterarPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
+        int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
         if(buscado != null){
             Pizza pizza = comprarPizza();
             buscado.adicionarItem(pizza);
@@ -183,15 +190,19 @@ public class AppXulambsFoods {
     }
 
     void relatorioPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
-        if(buscado != null){
+       int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
+         if(buscado != null){
             exibirRelatorio(buscado);
         }
     }
 
      void encerrarPedido(){
-        Pedido buscado = (Pedido)localizar(listaPedidos, "pedido");
-        Cliente cliente = (Cliente)localizar(listaClientes, "cliente");
+        int codigo = lerNumero("Código do pedido: ");
+        Pedido buscado = listaPedidos.localizar(codigo);
+        int codCli = lerNumero("Código do cliente: ");
+        
+        Cliente cliente = listaClientes.localizar(codCli);
         if(buscado != null){
             buscado.fecharPedido();
             if(cliente != null)
@@ -224,17 +235,14 @@ public class AppXulambsFoods {
         IO.println(mensagem);
     }
 
-    //  void mostrarNota(Pizza pizza){
-    //     IO.println("Pizza comprada:");
-    //     IO.println(pizza.toString());
-    //     IO.println("=====================");
-    // }
-
+   
     void atualizarClientes(){
         cabecalho();
-        for (Cliente cliente : listaClientes) {
-            cliente.atualizarCategoria();
-        }
+        Consumer<Cliente> codigo =
+                (cli) -> cli.atualizarCategoria();
+        
+        listaClientes.atualizar(codigo);
+        
         IO.println("Categorias de fidelidade atualizadas!");
     }
 
@@ -250,10 +258,61 @@ public class AppXulambsFoods {
                 case 4 -> encerrarPedido();
                 case 5 -> listarClientes();
                 case 6 -> atualizarClientes();
+                case 7 -> encerrarExpediente();
+                case 8 -> totalClientes();
+                case 9 -> totalPedidosDia();
                 case 0 -> IO.println("Encerrando!");
                 default -> IO.println("Opção inválida");
             }   
             pausa(); 
         } while (opcao != 0);
+    }
+
+    private void totalClientes() {
+        cabecalho();
+        IO.println("Total gasto pelos clientes:");
+        Function<Cliente, Double> funcao = 
+                                    (c) -> c.totalGasto();
+        double valor = listaClientes.totalizar(funcao);
+        IO.println(String.format("R$ %.2f", valor));
+    }
+
+    private LocalDate converterData(){
+        String data = IO.readln("Digite a data (dd/mm/aaaa): ");
+        String[] pedacos = data.split("/");
+        int dia = Integer.parseInt(pedacos[0]);
+        int mes = Integer.parseInt(pedacos[1]);
+        int ano = Integer.parseInt(pedacos[2]);
+        return LocalDate.of(ano, mes, dia);
+    }
+    private void totalPedidosDia() {
+        cabecalho();
+        IO.println("Total vendido por dia");
+        String data = IO.readln("Digite a data (dd/mm/aaaa): ");
+        Predicate<Pedido> condicao = 
+            (ped) -> ped.toString().contains(data);
+        Function<Pedido, Double> funcao = p -> p.precoAPagar();
+
+        double valor = listaPedidos.totalComFiltro(condicao, funcao);
+        IO.println(String.format("R$ %.2f", valor));
+    }
+
+    private void exemploComparador(){
+        Comparator<Cliente> comparacao = 
+            (o1, o2) ->  {
+                double dif = o1.totalGasto() - o2.totalGasto();
+                if(dif > 0)
+                    return 1;
+                else 
+                    return -1;
+            };
+        Cliente ordemAlfabetica = listaClientes.maior(comparacao);
+    }
+
+    private void encerrarExpediente() {
+        cabecalho();
+        IO.println("Encerrando todos os pedidos:");
+        Consumer<Pedido> acao = (ped) -> ped.fecharPedido();
+        listaPedidos.atualizar(acao);    
     }
 }
