@@ -1,6 +1,9 @@
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 public class AppXulambsFoods {
     private Dados<Pedido> listaPedidos;
@@ -45,6 +48,8 @@ public class AppXulambsFoods {
         IO.println("5 - Lista clientes");
         IO.println("6 - Atualizar categorias");
         IO.println("7 - Encerrar expediente");
+        IO.println("8 - Total gasto pelos clientes");
+        IO.println("9 - Total vendido por dia");
         IO.println("0 - Sair");
         return lerNumero("Digite sua opção: ");
     }
@@ -254,11 +259,54 @@ public class AppXulambsFoods {
                 case 5 -> listarClientes();
                 case 6 -> atualizarClientes();
                 case 7 -> encerrarExpediente();
+                case 8 -> totalClientes();
+                case 9 -> totalPedidosDia();
                 case 0 -> IO.println("Encerrando!");
                 default -> IO.println("Opção inválida");
             }   
             pausa(); 
         } while (opcao != 0);
+    }
+
+    private void totalClientes() {
+        cabecalho();
+        IO.println("Total gasto pelos clientes:");
+        Function<Cliente, Double> funcao = 
+                                    (c) -> c.totalGasto();
+        double valor = listaClientes.totalizar(funcao);
+        IO.println(String.format("R$ %.2f", valor));
+    }
+
+    private LocalDate converterData(){
+        String data = IO.readln("Digite a data (dd/mm/aaaa): ");
+        String[] pedacos = data.split("/");
+        int dia = Integer.parseInt(pedacos[0]);
+        int mes = Integer.parseInt(pedacos[1]);
+        int ano = Integer.parseInt(pedacos[2]);
+        return LocalDate.of(ano, mes, dia);
+    }
+    private void totalPedidosDia() {
+        cabecalho();
+        IO.println("Total vendido por dia");
+        String data = IO.readln("Digite a data (dd/mm/aaaa): ");
+        Predicate<Pedido> condicao = 
+            (ped) -> ped.toString().contains(data);
+        Function<Pedido, Double> funcao = p -> p.precoAPagar();
+
+        double valor = listaPedidos.totalComFiltro(condicao, funcao);
+        IO.println(String.format("R$ %.2f", valor));
+    }
+
+    private void exemploComparador(){
+        Comparator<Cliente> comparacao = 
+            (o1, o2) ->  {
+                double dif = o1.totalGasto() - o2.totalGasto();
+                if(dif > 0)
+                    return 1;
+                else 
+                    return -1;
+            };
+        Cliente ordemAlfabetica = listaClientes.maior(comparacao);
     }
 
     private void encerrarExpediente() {

@@ -120,4 +120,8 @@ public abstract class Pedido {
     public int hashCode(){
        return  idPedido;
     }
+
+    public boolean ehDaData(LocalDate dataReal) {
+        return data.equals(dataReal);
+    }
 }

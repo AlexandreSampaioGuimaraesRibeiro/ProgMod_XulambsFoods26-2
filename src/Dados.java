@@ -1,6 +1,9 @@
+import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 public class Dados<T> {
 
@@ -43,5 +46,29 @@ public class Dados<T> {
         for (T dado : minhaLista) {
             codigo.accept(dado);
         }
+    }
+
+    public double totalizar(Function<T, Double> funcao) {
+        double resposta = 0;
+        for (T dado : minhaLista) {
+            resposta += funcao.apply(dado);
+        }    
+        return resposta;
+    }
+
+    public double totalComFiltro(Predicate<T> condicao,
+                                 Function<T, Double> funcao) {
+        double resposta = 0d;
+        for (T dado : minhaLista) {
+            if(condicao.test(dado))
+                resposta += funcao.apply(dado);
+        }    
+        return resposta;
+    }
+
+    public T maior(Comparator<T> comparacao){
+        return minhaLista.stream()
+                         .max(comparacao)
+                         .orElseGet(null);
     }
 }
