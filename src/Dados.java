@@ -63,15 +63,10 @@ public class Dados<T> {
 
     public double media(Function<T, Double> funcao) {
         Collection<T> lista = meusDados.values();
-        double resposta = 0;
-        if (lista.size() > 0) {
-            for (T dado : lista) {
-                resposta += funcao.apply(dado);
-            }
-            resposta = resposta / lista.size();
-        }
-
-        return resposta;
+        return lista.stream()
+                    .mapToDouble(d -> funcao.apply(d))
+                    .average()
+                    .orElse(0);
     }
 
     public double totalComFiltro(Predicate<T> condicao,
@@ -87,6 +82,12 @@ public class Dados<T> {
     public T maior(Comparator<T> comparacao) {
         return meusDados.values().stream()
                 .max(comparacao)
+                .orElseGet(null);
+    }
+
+    public T menor(Comparator<T> comparacao) {
+        return meusDados.values().stream()
+                .min(comparacao)
                 .orElseGet(null);
     }
 }

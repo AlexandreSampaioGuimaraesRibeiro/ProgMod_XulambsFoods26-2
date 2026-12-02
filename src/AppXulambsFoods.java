@@ -1,4 +1,6 @@
+import java.sql.ClientInfoStatus;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -258,13 +260,39 @@ public class AppXulambsFoods {
 
     //#region relatorios
     private void relatorioDoceDeLeite() {     //stream
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'relatorioDoceDeLeite'");
+    cabecalho();
+        String data = IO.readln("Digite a data (dd/mm/aaaa): ");
+        Predicate<Pedido> condicao = 
+            (ped) -> ped.toString().contains(data);
+        Predicate<Pedido> doceDeLeite = 
+            (ped) -> ped.toString().contains("Doce de leite");
+        
+        Comparator<Pedido> comparacao = 
+                (p1,p2) -> p1.precoAPagar() > p2.precoAPagar()? 1: -1;
+        String resultado = listaPedidos.stream()
+                                .filter(condicao)
+                                .filter(doceDeLeite)
+                                .sorted(comparacao)
+                                .map(p -> p.toString())
+                                .reduce( (st1, st2) -> st1+"\n"+st2)
+                                .orElse("Sem pedidos neste dia");
+        IO.println(resultado);
+    
+    
     }
 
     private void pedidosRecentes() {          //stream
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'pedidosRecentes'");
+       cabecalho();    
+       IO.println("Quantidade de pedidos recentes: ");
+       int quantDias = lerNumero("Antecedência: ");
+       LocalDate hoje = LocalDate.now();
+       Predicate<Pedido> anteriores = 
+            (p -> p.getData().until(hoje, ChronoUnit.DAYS) <= quantDias);
+
+       long quantidade = listaPedidos.stream()
+                                    .filter(anteriores)
+                                    .count();
+        IO.println(quantidade + " pedidos");
     }
 
     private void listarClientes(){
@@ -273,29 +301,65 @@ public class AppXulambsFoods {
         IO.println(todosOsClientes);
     }
 
-    private Object clientesPleno() {            //stream
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'clientesPleno'");
+    private void clientesPleno() {            //stream
+        cabecalho();
+        IO.println("Proporção de Xulambs Pleno no Xulambs Foods:");
+        Predicate<Cliente> pleno = c -> c.toString().contains("Pleno");
+        long quantosPlenos =    listaClientes.stream()
+                                             .filter(pleno)
+                                             .count();
+        double proporcao = (double)quantosPlenos / listaClientes.size();
+        IO.println(String.format("%.2f %%", proporcao*100));
     }
 
-    private Object clienteMenorGasto() {            //dados
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'clienteMenorGasto'");
+     private void clienteAlfabetico() {            //stream
+         cabecalho();
+        IO.println("Cliente que gastou menos: ");
+        Comparator<Cliente> comparacao =
+                (c1, c2) -> c1.toString().compareTo(c2.toString());
+        
+        Cliente menor = listaClientes.stream()
+                                     .min(comparacao)
+                                     .orElse(null);
+        exibirRelatorio(menor);   
     }
 
-    private Object pedidoCaro() {               //dados
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'pedidoCaro'");
+    private void clienteMenorGasto() {            //stream
+         cabecalho();
+        IO.println("Cliente que gastou menos: ");
+        Comparator<Cliente> comparacao =
+                (c1, c2) -> c1.totalGasto() > c2.totalGasto() ? 1 : -1;
+        
+        Cliente menor = listaClientes.stream()
+                                     .min(comparacao)
+                                     .orElse(null);
+
+        exibirRelatorio(menor);   
     }
 
-    private Object valorMedio() {       //dados
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'valorMedio'");
+    private void pedidoCaro() {               //dados
+        cabecalho();
+        IO.println("Pedido mais caro: ");
+        Comparator<Pedido> comparacao =
+                (p1, p2) -> p1.precoAPagar() > p2.precoAPagar() ? 1 : -1;
+
+        exibirRelatorio(todosOsPedidos.maior(comparacao));
     }
 
-    private Object totalVendido() {     //dados
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'totalVendido'");
+    private void valorMedio() {       //dados
+        cabecalho();
+        IO.println("Total vendido pelo restaurante: ");
+        Function<Pedido, Double> funcao = p -> p.precoAPagar();
+        double valor = todosOsPedidos.media(funcao);
+        IO.println(String.format("R$ %.2f", valor));
+    }
+
+    private void totalVendido() {     //dados
+        cabecalho();
+        IO.println("Total vendido pelo restaurante: ");
+        Function<Pedido, Double> funcao = p -> p.precoAPagar();
+        double valor = todosOsPedidos.totalizar(funcao);
+        IO.println(String.format("R$ %.2f", valor));
     }
 
     private void buscarCliente() {
@@ -323,14 +387,21 @@ public class AppXulambsFoods {
         IO.println(String.format("R$ %.2f", valor));
     }
 
-    private void totalPedidosDia() {        //stream
+    private void pedidosDiaOrdenados() {        //stream
         cabecalho();
-        IO.println("Total vendido por dia");
         String data = IO.readln("Digite a data (dd/mm/aaaa): ");
         Predicate<Pedido> condicao = 
             (ped) -> ped.toString().contains(data);
-        Function<Pedido, Double> funcao = p -> p.precoAPagar();
-
+        Comparator<Pedido> comparacao = 
+                (p1,p2) -> p1.precoAPagar() > p2.precoAPagar()? 1: -1;
+        String resultado = listaPedidos.stream()
+                                .filter(condicao)
+                                .sorted(comparacao)
+                                .map(p -> p.toString())
+                                .reduce( (st1, st2) -> st1+"\n"+st2)
+                                .orElse("Sem pedidos neste dia");
+        IO.println(resultado);
+        
     }
    //#endregion
 
@@ -355,7 +426,7 @@ public class AppXulambsFoods {
                 case 13 -> clienteMenorGasto();
                 case 14 -> clientesPleno();
                 case 15 -> pedidosRecentes();
-                case 16 -> totalPedidosDia();
+                case 16 -> pedidosDiaOrdenados();
                 case 17 -> relatorioDoceDeLeite();
                 case 0 -> IO.println("Encerrando!");
                 default -> IO.println("Opção inválida");
