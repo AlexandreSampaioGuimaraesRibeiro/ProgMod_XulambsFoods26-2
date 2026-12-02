@@ -10,12 +10,12 @@ public class GeradorPedidos {
     static List<Pedido> gerarPedidos(LocalDate dataInicio, LocalDate dataFim, List<Cliente> clientes, int fator){
         int quantidade = clientes.size() * fator;
         int periodo = (int)dataInicio.until(dataFim, ChronoUnit.DAYS);
-        int porDia = (quantidade/periodo)+1;
+        int porDia = (quantidade/periodo) + 1;
 
         ArrayList<Pedido> pedidos = new ArrayList<>((int)Math.ceil(quantidade*1.1));
         LocalDate dataPedido = dataInicio;
         for (int i = 0; i < quantidade; i++) {
-            dataPedido = dataPedido.plusDays(1);
+            
             Pedido novo = new PedidoLocal(dataPedido);
             int produtos = sorteio.nextInt(1, 6);
             for (int j = 0; j < produtos; j++) {
@@ -30,8 +30,8 @@ public class GeradorPedidos {
             }
             novo.fecharPedido();
             pedidos.add(novo);
-            if(pedidos.size()%porDia == 0)
-                    dataPedido.plusDays(1);
+            if((i % porDia) == 0)
+                    dataPedido = dataPedido.plusDays(1);
         }
     
         return pedidos;

@@ -26,7 +26,7 @@ public class AppXulambsFoods {
         List<Cliente> tempClientes = GeradorClientes.gerarClientes();
         listaClientes = new Dados<>(tempClientes);
         List<Pedido> tempPedidos= 
-        GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(20), LocalDate.now(), tempClientes, 10);
+        GeradorPedidos.gerarPedidos(LocalDate.now().minusDays(300), LocalDate.now(), tempClientes, 10);
         listaPedidos = new Dados<>(tempPedidos);
     }
 

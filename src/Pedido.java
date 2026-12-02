@@ -71,6 +71,10 @@ public abstract class Pedido {
         return  idPedido;
     }
 
+    public LocalDate getData(){
+        return  data;
+    }
+
     public abstract double precoAPagar();
     
     protected double getDesconto(){
